@@ -1,0 +1,66 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require_relative "../lib/executorch"
+
+def parse_inputs(argument)
+  return [] unless argument
+  if File.file?(argument)
+    JSON.parse(File.read(argument))
+  else
+    JSON.parse(argument)
+  end
+rescue Errno::ENOENT => e
+  abort("input file not found: #{e.message}")
+rescue JSON::ParserError => e
+  abort("unable to parse inputs: #{e.message}")
+end
+
+options = {
+  method: "forward",
+  inputs: nil,
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: executorch --model program.json [options]"
+  opts.on("-m", "--model PATH", "Path to ExecuTorch JSON program") do |path|
+    options[:model] = path
+  end
+  opts.on("--method NAME", "Method to execute (default: forward)") do |name|
+    options[:method] = name
+  end
+  opts.on("--inputs JSON_OR_PATH", "JSON array of inputs or a path to JSON inputs") do |json|
+    options[:inputs] = json
+  end
+  opts.on("--list-methods", "List available method names") do
+    options[:list] = true
+  end
+  opts.on_tail("-h", "--help", "Show this message") do
+    puts opts
+    exit
+  end
+end
+
+parser.parse!(ARGV)
+
+unless options[:model]
+  warn "Model path is required."
+  warn parser
+  exit 1
+end
+
+program = ExecuTorch.load(options[:model])
+
+if options[:list]
+  puts JSON.pretty_generate(program.method_names)
+  exit
+end
+
+method = program.load_method(options[:method])
+inputs = parse_inputs(options[:inputs]).map { |value| ExecuTorch.tensor(value) }
+outputs = method.execute(inputs)
+
+serialized = outputs.map(&:to_a)
+puts JSON.pretty_generate(serialized)

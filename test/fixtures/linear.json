@@ -1,0 +1,66 @@
+{
+  "name": "demo",
+  "version": 1,
+  "methods": [
+    {
+      "name": "forward",
+      "inputs": [
+        { "name": "x", "dtype": "float32", "shape": [1, 4] }
+      ],
+      "outputs": [
+        { "name": "probabilities", "dtype": "float32", "shape": [1, 2] }
+      ],
+      "constants": {
+        "weight1": {
+          "dtype": "float32",
+          "shape": [3, 4],
+          "data": [
+            0.5, 0.1, -0.2, 0.3,
+            -0.3, 0.8, 0.5, -0.1,
+            0.2, -0.4, 0.7, 0.6
+          ]
+        },
+        "bias1": {
+          "dtype": "float32",
+          "shape": [3],
+          "data": [0.1, -0.2, 0.3]
+        },
+        "weight2": {
+          "dtype": "float32",
+          "shape": [2, 3],
+          "data": [
+            0.4, -0.5, 0.2,
+            -0.3, 0.6, 0.1
+          ]
+        },
+        "bias2": {
+          "dtype": "float32",
+          "shape": [2],
+          "data": [0.0, 0.05]
+        }
+      },
+      "nodes": [
+        {
+          "name": "hidden_linear",
+          "op": "linear",
+          "inputs": ["x", "weight1", "bias1"],
+          "outputs": ["hidden"],
+          "attrs": { "activation": "relu" }
+        },
+        {
+          "name": "head",
+          "op": "linear",
+          "inputs": ["hidden", "weight2", "bias2"],
+          "outputs": ["logits"]
+        },
+        {
+          "name": "softmax",
+          "op": "softmax",
+          "inputs": ["logits"],
+          "outputs": ["probabilities"],
+          "attrs": { "axis": -1 }
+        }
+      ]
+    }
+  ]
+}
